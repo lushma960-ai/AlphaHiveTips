@@ -68,15 +68,18 @@
         </div>
       </div>
 
-      <!-- Segmented Navigation -->
-      <div class="flex space-x-1 bg-slate-900/90 p-1 rounded-xl border border-white/10 text-xs font-semibold">
-        <button type="button" onclick="switchMainView('scout')" id="nav-scout" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-bold shadow">
+      <!-- Segmented Navigation (4 Tabs) -->
+      <div class="flex flex-wrap gap-1 bg-slate-900/90 p-1 rounded-xl border border-white/10 text-[11px] sm:text-xs font-semibold">
+        <button type="button" onclick="switchMainView('scout')" id="nav-scout" class="px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-bold shadow">
           📝 เก็บข้อมูล
         </button>
-        <button type="button" onclick="switchMainView('analytics')" id="nav-analytics" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white">
+        <button type="button" onclick="switchMainView('matches')" id="nav-matches" class="px-2.5 py-1.5 rounded-lg text-slate-300 hover:text-white">
+          📋 สถิติแมตช์ <span id="match-count-badge" class="ml-0.5 px-1.5 py-0.5 text-[10px] rounded-full bg-slate-800 text-cyan-300 font-mono-num">0</span>
+        </button>
+        <button type="button" onclick="switchMainView('analytics')" id="nav-analytics" class="px-2.5 py-1.5 rounded-lg text-slate-300 hover:text-white">
           📊 วิเคราะห์ <span id="total-rec-badge" class="ml-0.5 px-1.5 py-0.5 text-[10px] rounded-full bg-slate-800 text-amber-300 font-mono-num">0</span>
         </button>
-        <button type="button" onclick="switchMainView('settings')" id="nav-settings" class="px-2.5 py-1.5 rounded-lg text-slate-300 hover:text-white">
+        <button type="button" onclick="switchMainView('settings')" id="nav-settings" class="px-2 py-1.5 rounded-lg text-slate-300 hover:text-white">
           ⚙️ <span id="nav-q-badge" class="text-[10px] font-mono-num text-amber-400">0</span>
         </button>
       </div>
@@ -155,7 +158,46 @@
       </div>
     </section>
 
-    <!-- ==================== VIEW 2: ANALYTICS & SIMULATOR ==================== -->
+    <!-- ==================== VIEW 2: MATCH STATS & LOGS (NEW!) ==================== -->
+    <section id="view-matches" class="hidden space-y-3.5">
+      <!-- Top Summary KPIs -->
+      <div class="grid grid-cols-3 gap-2.5">
+        <div class="glass-card p-3 rounded-2xl text-center">
+          <div class="text-[10px] text-slate-400 uppercase font-semibold">แมตช์ที่บันทึก</div>
+          <div id="kpi-total-matches" class="text-xl sm:text-2xl font-mono-num font-black text-amber-400 mt-0.5">0</div>
+        </div>
+        <div class="glass-card p-3 rounded-2xl text-center">
+          <div class="text-[10px] text-slate-400 uppercase font-semibold">สกอร์สูงสุด (High)</div>
+          <div id="kpi-high-score" class="text-xl sm:text-2xl font-mono-num font-black text-emerald-400 mt-0.5">-</div>
+        </div>
+        <div class="glass-card p-3 rounded-2xl text-center">
+          <div class="text-[10px] text-slate-400 uppercase font-semibold">เฉลี่ย HIVE/ฝั่ง</div>
+          <div id="kpi-avg-hive" class="text-xl sm:text-2xl font-mono-num font-black text-cyan-300 mt-0.5">0.0</div>
+        </div>
+      </div>
+
+      <!-- Search & Alliance Filter Bar -->
+      <div class="glass-card p-3 rounded-2xl space-y-2.5">
+        <div class="flex gap-2">
+          <input type="text" id="match-search-input" oninput="renderMatchLogPage()" placeholder="🔍 ค้นหาเลขแมตช์ หรือ เลขทีม (เช่น 35816)..." class="flex-1 bg-slate-950/80 border border-white/10 focus:border-amber-400/60 rounded-xl px-3 py-2 text-xs text-slate-100 placeholder-slate-500 focus:outline-none">
+          <button type="button" onclick="fetchCloudData(false)" class="btn-tap bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 text-xs font-bold px-3 py-2 rounded-xl shrink-0">
+            🔄 อัปเดต
+          </button>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5 text-xs font-bold">
+          <button type="button" onclick="setMatchFilter('ALL')" id="filter-ALL" class="py-1.5 rounded-lg bg-amber-500 text-slate-950">ทั้งหมด</button>
+          <button type="button" onclick="setMatchFilter('Red')" id="filter-Red" class="py-1.5 rounded-lg bg-slate-900/80 text-red-400 border border-white/10">🔴 เฉพาะ RED</button>
+          <button type="button" onclick="setMatchFilter('Blue')" id="filter-Blue" class="py-1.5 rounded-lg bg-slate-900/80 text-blue-400 border border-white/10">🔵 เฉพาะ BLUE</button>
+        </div>
+      </div>
+
+      <!-- Detailed Match Cards List -->
+      <div id="match-cards-container" class="space-y-3">
+        <div class="glass-card p-6 rounded-2xl text-center text-slate-500 text-xs">ยังไม่มีข้อมูลสถิติแมตช์ในระบบ</div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: ANALYTICS & SIMULATOR ==================== -->
     <section id="view-analytics" class="hidden space-y-4">
       <div class="glass-card p-3.5 rounded-2xl flex justify-between items-center gap-2">
         <div>
@@ -206,17 +248,9 @@
           <div class="text-slate-500 text-center py-2">เลือกทีมด้านบนเพื่อดูผลจำลอง</div>
         </div>
       </div>
-
-      <!-- Match History Log -->
-      <div class="glass-card p-4 rounded-2xl space-y-2.5 shadow-xl">
-        <h3 class="font-bold text-slate-200 text-sm">📜 ประวัติสกอร์แต่ละแมตช์ที่บันทึกไว้</h3>
-        <div id="match-history-list" class="space-y-1.5 max-h-60 overflow-y-auto text-xs">
-          <div class="text-slate-500 text-center py-3">ยังไม่มีประวัติแมตช์</div>
-        </div>
-      </div>
     </section>
 
-    <!-- ==================== VIEW 3: SETTINGS & OFFLINE QUEUE ==================== -->
+    <!-- ==================== VIEW 4: SETTINGS & OFFLINE QUEUE ==================== -->
     <section id="view-settings" class="hidden space-y-4">
       <div class="glass-card p-4 rounded-2xl space-y-3.5">
         <h2 class="font-bold text-amber-400 text-sm">☁️ สถานะการเชื่อมต่อ Google Sheets</h2>
@@ -246,6 +280,7 @@
     var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwT0RIOMDrYV5Cd5l8rmmrpyVqDKwLcua6Oe2vkDRAOGdV2Q9S_DtennuKQgdR-4wQutA/exec';
 
     var currentAlliance = 'Red';
+    var matchFilter = 'ALL';
     var allRecords = [];
     var unsyncedQueue = [];
 
@@ -291,7 +326,6 @@
       var robots = draft.robots;
       var sharedHive = draft.sharedHive;
 
-      // Update shared HIVE & Match Score UI
       document.getElementById('shared-hive-val').innerText = sharedHive;
       document.getElementById('hive-split-pts').innerText = '+' + (sharedHive * 10);
       document.getElementById('Alliance_Match_Score').value = draft.matchScore;
@@ -329,7 +363,6 @@
             renderToggleBtn(i, 'Auto_Park', 'A-Park +5', r.Auto_Park) +
           '</div>' +
 
-          // Individual Scoring Counters
           '<div class="space-y-1.5">' +
             renderMiniCounter(i, 'FLOWER_Pollen', '🌸 FLOWER (+2)', r.FLOWER_Pollen) +
             renderMiniCounter(i, 'GARDEN_Scored', '🌿 GARDEN (+1)', r.GARDEN_Scored) +
@@ -476,6 +509,7 @@
 
       renderDualRobots();
       updateQueueDisplay();
+      renderMatchLogPage();
       renderAnalytics();
       syncOfflineQueue(true);
 
@@ -484,17 +518,18 @@
     }
 
     function switchMainView(view) {
-      var views = ['scout', 'analytics', 'settings'];
+      var views = ['scout', 'matches', 'analytics', 'settings'];
       for (var i = 0; i < views.length; i++) {
         var v = views[i];
         document.getElementById('view-' + v).classList.toggle('hidden', v !== view);
         var nav = document.getElementById('nav-' + v);
         if (v === view) {
-          nav.className = 'px-3 py-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-bold shadow';
+          nav.className = 'px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-bold shadow';
         } else {
-          nav.className = 'px-3 py-1.5 rounded-lg text-slate-300 hover:text-white';
+          nav.className = 'px-2.5 py-1.5 rounded-lg text-slate-300 hover:text-white';
         }
       }
+      if (view === 'matches') renderMatchLogPage();
       if (view === 'analytics') renderAnalytics();
     }
 
@@ -542,6 +577,7 @@
           if (json.status === 'success' && Array.isArray(json.data)) {
             allRecords = json.data;
             localStorage.setItem('biobuzz_v4_records', JSON.stringify(allRecords));
+            renderMatchLogPage();
             renderAnalytics();
             updateQueueDisplay();
             setCloudBadge('bg-emerald-400', 'Cloud พร้อม (' + allRecords.length + ' รายการ)');
@@ -556,7 +592,7 @@
 
     function calcStats(r) {
       var hives = Number(r.HIVE_Tip_Alliance || 0);
-      var hiveSharePts = (hives * 20) / 2; // หารสอง (+10 แต้ม/ครั้ง ต่อหุ่น)
+      var hiveSharePts = (hives * 20) / 2;
       var swarm = (Number(r.Auto_Leave || 0) * 3) + (Number(r.Auto_Park || 0) * 5) + (Number(r.End_NECTAR_Bottom || 0) * 5) + (Number(r.End_Park || 0) * 5);
       var estPts = swarm + hiveSharePts + (Number(r.FLOWER_Pollen || 0) * 2) + (Number(r.GARDEN_Scored || 0) * 1) + (Number(r.End_FLOWER_Owned || 0) * 6);
       var hasScore = r.Alliance_Match_Score !== '' && r.Alliance_Match_Score !== null && r.Alliance_Match_Score !== undefined && !isNaN(Number(r.Alliance_Match_Score));
@@ -569,6 +605,173 @@
       };
     }
 
+    // ==================== MATCH LOG PAGE LOGIC ====================
+    function setMatchFilter(f) {
+      matchFilter = f;
+      var filters = ['ALL', 'Red', 'Blue'];
+      for (var i = 0; i < filters.length; i++) {
+        var key = filters[i];
+        var btn = document.getElementById('filter-' + key);
+        if (key === f) {
+          btn.className = 'py-1.5 rounded-lg bg-amber-500 text-slate-950 font-extrabold';
+        } else {
+          var txtCol = key === 'Red' ? 'text-red-400' : (key === 'Blue' ? 'text-blue-400' : 'text-slate-300');
+          btn.className = 'py-1.5 rounded-lg bg-slate-900/80 ' + txtCol + ' border border-white/10';
+        }
+      }
+      renderMatchLogPage();
+    }
+
+    function getGroupedMatches() {
+      var groups = {};
+      for (var i = 0; i < allRecords.length; i++) {
+        var r = allRecords[i];
+        var mNo = Number(r.Match_No || 0);
+        var allColor = String(r.Alliance || 'Red');
+        var key = mNo + '_' + allColor;
+        if (!groups[key]) {
+          groups[key] = {
+            match: mNo,
+            alliance: allColor,
+            hives: Number(r.HIVE_Tip_Alliance || 0),
+            score: (r.Alliance_Match_Score !== '' && r.Alliance_Match_Score !== null && r.Alliance_Match_Score !== undefined && !isNaN(Number(r.Alliance_Match_Score)))
+              ? Number(r.Alliance_Match_Score) : null,
+            scout: r.Scout_Name || '-',
+            robots: []
+          };
+        }
+        var st = calcStats(r);
+        groups[key].robots.push({
+          team: r.Team_No,
+          estPts: st.estPts,
+          swarm: st.swarm,
+          flowers: Number(r.End_FLOWER_Owned || 0),
+          pollen: Number(r.FLOWER_Pollen || 0),
+          garden: Number(r.GARDEN_Scored || 0),
+          status: r.Robot_Status || 'Normal',
+          notes: r.Notes || ''
+        });
+      }
+
+      var arr = [];
+      var keys = Object.keys(groups);
+      for (var j = 0; j < keys.length; j++) {
+        arr.push(groups[keys[j]]);
+      }
+      // Sort by latest Match_No descending, then Red before Blue
+      arr.sort(function(a, b) {
+        if (b.match !== a.match) return b.match - a.match;
+        return a.alliance.localeCompare(b.alliance);
+      });
+      return arr;
+    }
+
+    function renderMatchLogPage() {
+      var grouped = getGroupedMatches();
+      document.getElementById('match-count-badge').innerText = grouped.length;
+      document.getElementById('kpi-total-matches').innerText = grouped.length;
+
+      // Calculate KPIs
+      var highScore = null;
+      var hiveSum = 0;
+      for (var k = 0; k < grouped.length; k++) {
+        hiveSum += grouped[k].hives;
+        if (grouped[k].score !== null && (highScore === null || grouped[k].score > highScore)) {
+          highScore = grouped[k].score;
+        }
+      }
+      document.getElementById('kpi-high-score').innerText = highScore !== null ? highScore : '-';
+      document.getElementById('kpi-avg-hive').innerText = grouped.length > 0 ? (hiveSum / grouped.length).toFixed(1) : '0.0';
+
+      var query = (document.getElementById('match-search-input').value || '').trim().toLowerCase();
+      var container = document.getElementById('match-cards-container');
+
+      var filtered = [];
+      for (var i = 0; i < grouped.length; i++) {
+        var g = grouped[i];
+        if (matchFilter !== 'ALL' && g.alliance !== matchFilter) continue;
+        if (query !== '') {
+          var matchStr = 'm' + g.match + ' ' + g.match;
+          var teamStr = g.robots.map(function(rb) { return String(rb.team); }).join(' ');
+          if (matchStr.indexOf(query) === -1 && teamStr.indexOf(query) === -1) continue;
+        }
+        filtered.push(g);
+      }
+
+      if (filtered.length === 0) {
+        container.innerHTML = '<div class="glass-card p-6 rounded-2xl text-center text-slate-500 text-xs">ไม่พบข้อมูลแมตช์ที่ตรงกับเงื่อนไข</div>';
+        return;
+      }
+
+      var html = '';
+      for (var idx = 0; idx < filtered.length; idx++) {
+        var item = filtered[idx];
+        var isRed = item.alliance === 'Red';
+        var borderCol = isRed ? 'border-red-500/40' : 'border-blue-500/40';
+        var badgeCol = isRed
+          ? 'bg-red-500/20 text-red-300 border-red-500/40'
+          : 'bg-blue-500/20 text-blue-300 border-blue-500/40';
+
+        var totalSwarm = 0;
+        var robotRowsHtml = '';
+        for (var rIdx = 0; rIdx < item.robots.length; rIdx++) {
+          var rb = item.robots[rIdx];
+          totalSwarm += rb.swarm;
+          var statusIcon = rb.status === 'Normal' ? '✅' : (rb.status === 'Dead' ? '🔌 ดับ' : '🙃 ล้ม');
+          var noteHtml = rb.notes ? '<div class="text-[10px] text-slate-400 mt-0.5">📝 ' + rb.notes + '</div>' : '';
+
+          robotRowsHtml += '<div class="bg-slate-950/60 p-2.5 rounded-xl border border-white/5">' +
+            '<div class="flex justify-between items-center">' +
+              '<div class="flex items-center space-x-2">' +
+                '<span class="font-mono-num font-extrabold text-sm text-amber-300">Team ' + rb.team + '</span>' +
+                '<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">' + statusIcon + '</span>' +
+              '</div>' +
+              '<span class="font-mono-num font-bold text-xs text-emerald-400">ส่วนแบ่ง: ' + rb.estPts + ' pts</span>' +
+            '</div>' +
+            '<div class="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-400 mt-1 font-mono-num">' +
+              '<span>SWARM: <b class="text-slate-200">' + rb.swarm + '</b></span>' +
+              '<span>FLOWER: <b class="text-purple-300">' + rb.flowers + '</b> (Pollen: ' + rb.pollen + ')</span>' +
+              '<span>GARDEN: <b class="text-emerald-300">' + rb.garden + '</b></span>' +
+            '</div>' +
+            noteHtml +
+          '</div>';
+        }
+
+        var pollTag = item.hives >= 7
+          ? '<span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-bold">🔥 2 POLLINATOR RP</span>'
+          : (item.hives >= 4
+            ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">✅ POLLINATOR RP</span>'
+            : '');
+
+        var swarmTag = totalSwarm >= 16
+          ? '<span class="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 text-[10px] font-bold">✅ SWARM RP (' + totalSwarm + '/16)</span>'
+          : '<span class="px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 text-[10px]">SWARM ' + totalSwarm + '/16</span>';
+
+        var scoreDisplay = item.score !== null
+          ? '<div class="text-right"><div class="text-[10px] text-slate-400 uppercase">สกอร์จริง</div><div class="text-xl font-mono-num font-black text-emerald-400 leading-none">' + item.score + '</div></div>'
+          : '<div class="text-right"><div class="text-[10px] text-slate-500">ยังไม่ระบุสกอร์</div></div>';
+
+        html += '<div class="glass-card p-3.5 rounded-2xl border ' + borderCol + ' space-y-2.5 shadow-lg">' +
+          '<div class="flex justify-between items-start">' +
+            '<div class="space-y-1">' +
+              '<div class="flex items-center space-x-2">' +
+                '<span class="font-mono-num font-black text-base text-white">MATCH #' + item.match + '</span>' +
+                '<span class="px-2 py-0.5 rounded-md border text-[10px] font-extrabold ' + badgeCol + '">' + item.alliance.toUpperCase() + '</span>' +
+                '<span class="text-xs font-mono-num font-bold text-amber-300">🐝 ' + item.hives + ' HIVEs</span>' +
+              '</div>' +
+              '<div class="flex flex-wrap gap-1.5">' + pollTag + swarmTag + '</div>' +
+            '</div>' +
+            scoreDisplay +
+          '</div>' +
+          '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">' + robotRowsHtml + '</div>' +
+          '<div class="text-[10px] text-slate-500 text-right">บันทึกโดย: ' + item.scout + '</div>' +
+        '</div>';
+      }
+
+      container.innerHTML = html;
+    }
+
+    // ==================== ANALYTICS & SIMULATOR LOGIC ====================
     function getTeamAverages() {
       var map = {};
       for (var i = 0; i < allRecords.length; i++) {
@@ -634,52 +837,6 @@
       document.getElementById('sim-team-2').innerHTML = optsHtml;
       if (teams.length > 1) document.getElementById('sim-team-2').selectedIndex = 1;
       runAllianceSim();
-      renderMatchHistory();
-    }
-
-    function renderMatchHistory() {
-      var listEl = document.getElementById('match-history-list');
-      if (allRecords.length === 0) return;
-
-      // Group records by Match_No + Alliance
-      var groups = {};
-      for (var i = 0; i < allRecords.length; i++) {
-        var r = allRecords[i];
-        var key = 'M' + r.Match_No + '_' + r.Alliance;
-        if (!groups[key]) {
-          groups[key] = {
-            match: r.Match_No,
-            alliance: r.Alliance,
-            teams: [],
-            hives: r.HIVE_Tip_Alliance || 0,
-            score: r.Alliance_Match_Score !== '' && r.Alliance_Match_Score !== null && r.Alliance_Match_Score !== undefined ? r.Alliance_Match_Score : '-'
-          };
-        }
-        if (groups[key].teams.indexOf(r.Team_No) === -1) {
-          groups[key].teams.push(r.Team_No);
-        }
-      }
-
-      var keys = Object.keys(groups).reverse();
-      var html = '';
-      for (var j = 0; j < keys.length; j++) {
-        var g = groups[keys[j]];
-        var badge = g.alliance === 'Red'
-          ? '<span class="px-1.5 py-0.5 rounded bg-red-500/20 text-red-300 font-bold text-[10px]">RED</span>'
-          : '<span class="px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300 font-bold text-[10px]">BLUE</span>';
-        html += '<div class="flex justify-between items-center bg-slate-950/60 px-3 py-2 rounded-xl border border-white/5">' +
-          '<div class="flex items-center space-x-2">' +
-            '<span class="font-mono-num font-bold text-slate-300">M' + g.match + '</span>' +
-            badge +
-            '<span class="font-mono-num text-amber-300 font-semibold">' + g.teams.join(' & ') + '</span>' +
-          '</div>' +
-          '<div class="flex items-center space-x-3 font-mono-num">' +
-            '<span class="text-slate-400">🐝 ' + g.hives + '</span>' +
-            '<span class="text-emerald-400 font-bold">สกอร์: ' + g.score + '</span>' +
-          '</div>' +
-        '</div>';
-      }
-      listEl.innerHTML = html;
     }
 
     function runAllianceSim() {
@@ -693,7 +850,6 @@
       }
       if (!t1 || !t2) return;
 
-      // เพราะแต้มเฉลี่ยแต่ละทีมถูกหารสองในส่วน HIVE มาแล้ว จึงบวกกันตรงๆ ได้เลยโดยไม่เบิ้ล!
       var combPts = (t1.avgPts + t2.avgPts).toFixed(1);
       var estAllianceHives = ((t1.avgHives + t2.avgHives) / 2).toFixed(1);
       var combSwarm = (t1.avgSwarm + t2.avgSwarm).toFixed(1);
@@ -756,6 +912,7 @@
       document.getElementById('Scout_Name').value = localStorage.getItem('biobuzz_scout_name') || '';
       renderDualRobots();
       updateQueueDisplay();
+      renderMatchLogPage();
       renderAnalytics();
       fetchCloudData(true);
     });
